@@ -12,8 +12,10 @@ import net.caffeinemc.mods.sodium.client.platform.PlatformHelper;
 import net.minecraft.client.GameLoadCookie;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.main.GameConfig;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.server.packs.resources.ReloadableResourceManager;
+import net.minecraft.world.item.BlockItem;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -31,6 +33,12 @@ public class MinecraftMixin {
     @Final
     private ReloadableResourceManager resourceManager;
 
+    @Shadow
+    private int rightClickDelay;
+
+    @Shadow
+    public LocalPlayer player;
+
     /**
      * Check for problematic core shader resource packs after the initial game launch.
      */
@@ -47,6 +55,23 @@ public class MinecraftMixin {
     @Inject(method = "reloadResourcePacks()Ljava/util/concurrent/CompletableFuture;", at = @At("TAIL"))
     private void postResourceReload(CallbackInfoReturnable<CompletableFuture<Void>> cir) {
         ResourcePackScanner.checkIfCoreShaderLoaded(this.resourceManager);
+    }
+
+    /**
+     * Removes the 4-tick delay between block placements while the use key is held,
+     * so holding right-click places a block every tick. Only applies when a block is held,
+     * so throwables and other usable items keep their vanilla behaviour.
+     */
+    @Inject(method = "startUseItem", at = @At("RETURN"))
+    private void removeBlockPlaceDelay(CallbackInfo ci) {
+        if (this.player == null) {
+            return;
+        }
+
+        if (this.player.getMainHandItem().getItem() instanceof BlockItem
+                || this.player.getOffhandItem().getItem() instanceof BlockItem) {
+            this.rightClickDelay = 0;
+        }
     }
 
     @WrapOperation(
