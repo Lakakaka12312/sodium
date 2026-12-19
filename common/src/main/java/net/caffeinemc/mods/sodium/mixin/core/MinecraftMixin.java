@@ -15,7 +15,7 @@ import net.minecraft.client.main.GameConfig;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.server.packs.resources.ReloadableResourceManager;
-import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Items;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -58,18 +58,18 @@ public class MinecraftMixin {
     }
 
     /**
-     * Removes the 4-tick delay between block placements while the use key is held,
-     * so holding right-click places a block every tick. Only applies when a block is held,
-     * so throwables and other usable items keep their vanilla behaviour.
+     * Removes the 4-tick use delay while the use key is held, but only for end crystals,
+     * so holding right-click places a crystal every tick. Blocks and all other items
+     * keep their vanilla behaviour.
      */
     @Inject(method = "startUseItem", at = @At("RETURN"))
-    private void removeBlockPlaceDelay(CallbackInfo ci) {
+    private void removeCrystalPlaceDelay(CallbackInfo ci) {
         if (this.player == null) {
             return;
         }
 
-        if (this.player.getMainHandItem().getItem() instanceof BlockItem
-                || this.player.getOffhandItem().getItem() instanceof BlockItem) {
+        if (this.player.getMainHandItem().is(Items.END_CRYSTAL)
+                || this.player.getOffhandItem().is(Items.END_CRYSTAL)) {
             this.rightClickDelay = 0;
         }
     }
